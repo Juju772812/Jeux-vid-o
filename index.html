@@ -2,24 +2,24 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#090d12" />
-    <meta name="description" content="Los Santos Reborn — explore une ville ouverte dans un jeu original pour navigateur." />
+    <meta name="description" content="Los Santos Reborn — explore une ville ouverte en 3D dans ton navigateur." />
     <title>Los Santos Reborn</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js" } }
+    </script>
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
     <main id="app" class="main-menu">
       <div class="city-scene" aria-hidden="true">
-        <div class="sun-glow"></div>
-        <div class="mountains"></div>
-        <div class="skyline skyline-back"></div>
-        <div class="skyline skyline-front"></div>
-        <div class="road"></div>
+        <div class="sun-glow"></div><div class="mountains"></div>
+        <div class="skyline skyline-back"></div><div class="skyline skyline-front"></div><div class="road"></div>
       </div>
       <header class="topbar">
         <a class="wordmark" href="#" aria-label="Los Santos Reborn, accueil">LS<span>R</span></a>
@@ -33,12 +33,37 @@
           <button class="play-button" id="play-button" type="button"><span class="play-icon">▶</span> JOUER</button>
           <a class="secondary-button" href="#about">DÉCOUVRIR</a>
         </div>
-        <p class="notice" id="menu-notice" role="status" aria-live="polite">Le monde est en préparation. La suite arrive bientôt.</p>
+        <p class="notice" id="menu-notice" role="status" aria-live="polite">Une première version jouable de la ville est prête à explorer.</p>
+      </section>
+      <section id="game-screen" class="game-screen" aria-label="Ville 3D" hidden>
+        <canvas id="game-canvas" aria-label="Vue 3D de la ville"></canvas>
+        <div class="hud-top">
+          <div class="hud-brand">LS<span>R</span> <small>FREE ROAM</small></div>
+          <div class="hud-stats"><span>● <b>EN EXPLORATION</b></span><span id="gear-current">ÉQUIPEMENT : LAMPE</span></div>
+          <div class="mini-map"><span class="map-cross">＋</span><span class="map-player"></span></div>
+        </div>
+        <div class="hud-bottom">
+          <div class="move-control">
+            <span class="control-caption">DÉPLACEMENT</span>
+            <div class="joystick" id="move-stick" aria-label="Joystick de déplacement"><span class="stick-knob"></span></div>
+          </div>
+          <div class="game-hint" id="game-hint">Glisse le joystick pour explorer · WASD ou flèches sur ordinateur</div>
+          <div class="action-controls">
+            <button class="hud-button gear-button" id="gear-button" type="button">LAMPE</button>
+            <button class="hud-button jump-button" id="jump-button" type="button">SAUTER</button>
+            <button class="hud-button camera-button" id="camera-button" type="button">CAMÉRA ↻</button>
+          </div>
+        </div>
+        <div class="gear-panel" id="gear-panel" hidden>
+          <p>ÉQUIPEMENT</p>
+          <button type="button" data-gear="LAMPE">🔦 Lampe</button>
+          <button type="button" data-gear="APPAREIL PHOTO">📷 Appareil photo</button>
+          <button type="button" data-gear="SKATE">🛹 Skate</button>
+        </div>
+        <button class="exit-game" id="exit-game" type="button">← MENU</button>
       </section>
       <footer class="bottom-bar" id="about">
-        <span>LOS SANTOS · CALIFORNIA</span>
-        <span>UN MONDE OUVERT ORIGINAL</span>
-        <span>V. 0.2 — MENU</span>
+        <span>LOS SANTOS · CALIFORNIA</span><span>UN MONDE OUVERT ORIGINAL</span><span>V. 0.3 — VILLE 3D</span>
       </footer>
     </main>
   </body>
