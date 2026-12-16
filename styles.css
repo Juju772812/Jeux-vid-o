@@ -53,12 +53,13 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
 .control-caption { display: block; margin: 0 0 7px 8px; color: white; font-size: .58rem; font-weight: 900; letter-spacing: .16em; text-shadow: 0 2px 6px #000; }
 .joystick { position: relative; width: 124px; height: 124px; border: 1px solid #ffffff70; border-radius: 50%; background: #09151c66; box-shadow: inset 0 0 24px #0005,0 4px 16px #0004; touch-action: none; }
 .stick-knob { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; transform: translate(-50%,-50%); border: 2px solid #ffffffa8; border-radius: 50%; background: #85e0c9b8; box-shadow: 0 3px 12px #0006; }
-.action-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 8px; max-width: 230px; }
+.action-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 8px; max-width: 260px; }
 .hud-button { min-width: 66px; min-height: 54px; padding: 8px 11px; border: 1px solid #ffffff80; border-radius: 16px; color: white; background: #0a1722b8; box-shadow: 0 3px 12px #0005; font-size: .62rem; font-weight: 900; letter-spacing: .06em; touch-action: manipulation; }
 .hud-button:active { background: #85e0c9d9; color: #07120f; }
-.gear-button { border-color: #85e0c9; }
+.gear-button, .vehicle-button { border-color: #85e0c9; }
+.vehicle-button { background: #155d50dd; }
 .game-hint { max-width: 250px; margin-bottom: 12px; color: white; font-size: .72rem; line-height: 1.5; text-align: center; text-shadow: 0 2px 8px #000; }
-.gear-panel { position: absolute; right: 18px; bottom: 100px; display: grid; min-width: 175px; gap: 6px; padding: 12px; border: 1px solid #ffffff50; border-radius: 14px; background: #0b1825eF; box-shadow: 0 8px 25px #0008; }
+.gear-panel { position: absolute; right: 18px; bottom: 100px; display: grid; min-width: 175px; gap: 6px; padding: 12px; border: 1px solid #ffffff50; border-radius: 14px; background: #0b1825ef; box-shadow: 0 8px 25px #0008; }
 .gear-panel p { margin: 0 0 4px; color: var(--mint); font-size: .65rem; font-weight: 900; letter-spacing: .15em; }
 .gear-panel button { padding: 10px; border: 0; border-radius: 8px; color: white; background: #ffffff12; text-align: left; }
 .gear-panel button:hover { background: #85e0c933; }
@@ -78,8 +79,8 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
   .hud-bottom { left: 12px; right: 12px; bottom: max(12px,env(safe-area-inset-bottom)); }
   .joystick { width: 112px; height: 112px; }
   .stick-knob { width: 48px; height: 48px; }
-  .action-controls { max-width: 174px; gap: 6px; }
-  .hud-button { min-width: 72px; min-height: 48px; padding: 7px; font-size: .55rem; }
+  .action-controls { max-width: 190px; gap: 6px; }
+  .hud-button { min-width: 76px; min-height: 46px; padding: 7px; font-size: .53rem; }
   .game-hint { display: none; }
   .exit-game { top: 86px; left: 12px; }
   .gear-panel { right: 12px; bottom: 128px; }
