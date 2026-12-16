@@ -4,17 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090d12" />
-    <meta name="description" content="Los Santos Reborn — un jeu de ville en monde ouvert jouable dans le navigateur." />
+    <meta name="description" content="Los Santos Reborn — explore une ville ouverte dans un jeu original pour navigateur." />
     <title>Los Santos Reborn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <main id="app" class="boot-screen">
-      <p class="eyebrow">PROJET EN CONSTRUCTION</p>
-      <h1>LOS SANTOS <span>REBORN</span></h1>
-      <p class="subtitle">Le monde ouvert prend bientôt vie.</p>
-      <div class="status"><span class="status-dot"></span><span id="boot-status">Initialisation du projet…</span></div>
+    <main id="app" class="main-menu">
+      <div class="city-scene" aria-hidden="true">
+        <div class="sun-glow"></div>
+        <div class="mountains"></div>
+        <div class="skyline skyline-back"></div>
+        <div class="skyline skyline-front"></div>
+        <div class="road"></div>
+      </div>
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Los Santos Reborn, accueil">LS<span>R</span></a>
+        <div class="topbar-tag"><span class="live-dot"></span> EXPÉRIENCE EN CONSTRUCTION</div>
+      </header>
+      <section class="hero" aria-labelledby="game-title">
+        <p class="eyebrow">UNE VILLE. MILLE POSSIBILITÉS.</p>
+        <h1 id="game-title">LOS SANTOS <span>REBORN</span></h1>
+        <p class="intro">Explore les rues, prends le volant et écris ta propre aventure.</p>
+        <div class="menu-actions">
+          <button class="play-button" id="play-button" type="button"><span class="play-icon">▶</span> JOUER</button>
+          <a class="secondary-button" href="#about">DÉCOUVRIR</a>
+        </div>
+        <p class="notice" id="menu-notice" role="status" aria-live="polite">Le monde est en préparation. La suite arrive bientôt.</p>
+      </section>
+      <footer class="bottom-bar" id="about">
+        <span>LOS SANTOS · CALIFORNIA</span>
+        <span>UN MONDE OUVERT ORIGINAL</span>
+        <span>V. 0.2 — MENU</span>
+      </footer>
     </main>
   </body>
 </html>
