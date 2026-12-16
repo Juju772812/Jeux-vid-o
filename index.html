@@ -39,7 +39,7 @@
         <canvas id="game-canvas" aria-label="Vue 3D de la ville"></canvas>
         <div class="hud-top">
           <div class="hud-brand">LS<span>R</span> <small>FREE ROAM</small></div>
-          <div class="hud-stats"><span>● <b>EN EXPLORATION</b></span><span id="gear-current">ÉQUIPEMENT : LAMPE</span></div>
+          <div class="hud-stats"><span>● <b id="mode-label">EN EXPLORATION</b></span><span id="gear-current">ÉQUIPEMENT : LAMPE</span></div>
           <div class="mini-map"><span class="map-cross">＋</span><span class="map-player"></span></div>
         </div>
         <div class="hud-bottom">
@@ -47,10 +47,11 @@
             <span class="control-caption">DÉPLACEMENT</span>
             <div class="joystick" id="move-stick" aria-label="Joystick de déplacement"><span class="stick-knob"></span></div>
           </div>
-          <div class="game-hint" id="game-hint">Glisse le joystick pour explorer · WASD ou flèches sur ordinateur</div>
+          <div class="game-hint" id="game-hint">Approche-toi de la voiture et appuie sur CONDUIRE.</div>
           <div class="action-controls">
             <button class="hud-button gear-button" id="gear-button" type="button">LAMPE</button>
             <button class="hud-button jump-button" id="jump-button" type="button">SAUTER</button>
+            <button class="hud-button vehicle-button" id="vehicle-button" type="button">CONDUIRE</button>
             <button class="hud-button camera-button" id="camera-button" type="button">CAMÉRA ↻</button>
           </div>
         </div>
@@ -63,7 +64,7 @@
         <button class="exit-game" id="exit-game" type="button">← MENU</button>
       </section>
       <footer class="bottom-bar" id="about">
-        <span>LOS SANTOS · CALIFORNIA</span><span>UN MONDE OUVERT ORIGINAL</span><span>V. 0.3 — VILLE 3D</span>
+        <span>LOS SANTOS · CALIFORNIA</span><span>UN MONDE OUVERT ORIGINAL</span><span>V. 0.4 — VÉHICULES</span>
       </footer>
     </main>
   </body>
