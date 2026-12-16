@@ -1,13 +1,293 @@
+import * as THREE from "three";
+
+const menu = document.querySelector(".hero");
+const topbar = document.querySelector(".topbar");
+const footer = document.querySelector(".bottom-bar");
+const gameScreen = document.querySelector("#game-screen");
 const playButton = document.querySelector("#play-button");
-const notice = document.querySelector("#menu-notice");
+const exitButton = document.querySelector("#exit-game");
+const canvas = document.querySelector("#game-canvas");
+const hint = document.querySelector("#game-hint");
+const gearButton = document.querySelector("#gear-button");
+const gearPanel = document.querySelector("#gear-panel");
+const gearCurrent = document.querySelector("#gear-current");
+const jumpButton = document.querySelector("#jump-button");
+const cameraButton = document.querySelector("#camera-button");
+const stick = document.querySelector("#move-stick");
+const stickKnob = stick?.querySelector(".stick-knob");
 
-playButton?.addEventListener("click", () => {
-  if (notice) {
-    notice.textContent = "Le jeu 3D arrive à l'étape suivante. Merci de patienter !";
+let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
+let running = false;
+let yaw = 0;
+let cameraYaw = 0;
+let jumpVelocity = 0;
+let onGround = true;
+let currentGear = "LAMPE";
+const keys = new Set();
+const moveInput = { x: 0, y: 0 };
+const clock = new THREE.Clock();
+
+function material(color, roughness = 0.9) {
+  return new THREE.MeshStandardMaterial({ color, roughness });
+}
+
+function addBox(parent, width, height, depth, x, y, z, mat) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function buildCity() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9bc0c2);
+  scene.fog = new THREE.Fog(0x9bc0c2, 55, 190);
+
+  camera = new THREE.PerspectiveCamera(62, 1, 0.1, 260);
+  camera.position.set(0, 7, 12);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  scene.add(new THREE.HemisphereLight(0xd8efff, 0x65705a, 2.0));
+  const sun = new THREE.DirectionalLight(0xffe0b5, 2.2);
+  sun.position.set(-35, 65, 25);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -65;
+  sun.shadow.camera.right = 65;
+  sun.shadow.camera.top = 65;
+  sun.shadow.camera.bottom = -65;
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), material(0x829b7b));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const roadMat = material(0x303b40);
+  const lineMat = material(0xe4d6a8);
+  const sidewalkMat = material(0xb9b4a1);
+  // Two crossing avenues and their sidewalks.
+  addBox(scene, 18, 0.12, 210, 0, 0.04, 0, roadMat);
+  addBox(scene, 210, 0.12, 18, 0, 0.05, 0, roadMat);
+  addBox(scene, 0.22, 0.025, 210, 0, 0.11, 0, lineMat);
+  addBox(scene, 210, 0.025, 0.22, 0, 0.12, 0, lineMat);
+  for (const side of [-1, 1]) {
+    addBox(scene, 3.2, 0.3, 210, side * 10.6, 0.15, 0, sidewalkMat);
+    addBox(scene, 210, 0.3, 3.2, 0, 0.15, side * 10.6, sidewalkMat);
   }
-  playButton.innerHTML = '<span class="play-icon">✓</span> BIENTÔT DISPONIBLE';
-  playButton.setAttribute("aria-label", "Le jeu sera bientôt disponible");
-  playButton.disabled = true;
-});
 
-console.info("Los Santos Reborn — menu principal chargé.");
+  const buildingMats = [0xb9a58c, 0x8f9b9b, 0xc3b9a5, 0x788b91, 0xc8a58d, 0x9caaa0].map(c => material(c));
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x263e49, roughness: 0.38, metalness: 0.25 });
+  let seed = 41;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+  // Low-rise blocks make a small, walkable downtown around the crossroads.
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gz = -3; gz <= 3; gz++) {
+      if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) continue;
+      const x = gx * 27 + (rand() - 0.5) * 5;
+      const z = gz * 27 + (rand() - 0.5) * 5;
+      const w = 10 + rand() * 7;
+      const d = 10 + rand() * 7;
+      const h = 7 + rand() * 22;
+      const building = addBox(scene, w, h, d, x, h / 2, z, buildingMats[Math.floor(rand() * buildingMats.length)]);
+      // Simple window bands on the visible front face.
+      const floors = Math.max(2, Math.floor(h / 3.2));
+      for (let floor = 0; floor < floors; floor++) {
+        const y = 1.7 + floor * 3;
+        if (y > h - 0.7) break;
+        for (let col = -1; col <= 1; col++) {
+          const win = addBox(scene, 1.35, 1.15, 0.08, x + col * (w / 3.5), y, z + d / 2 + 0.045, windowMat);
+          win.castShadow = false;
+        }
+      }
+      building.userData.cityBlock = true;
+    }
+  }
+
+  // Trees and street lamps.
+  const trunkMat = material(0x70543a);
+  const leafMats = [material(0x47775b), material(0x5b845e), material(0x718c5c)];
+  for (let i = -4; i <= 4; i++) {
+    for (const side of [-1, 1]) {
+      const x = i * 18 + side * 13.2;
+      const z = (i % 2) * 8 - 4;
+      addBox(scene, 0.5, 2.5, 0.5, x, 1.25, z, trunkMat);
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), leafMats[(i + 4) % leafMats.length]);
+      crown.position.set(x, 3.5, z);
+      crown.castShadow = true;
+      scene.add(crown);
+    }
+  }
+
+  // Player avatar: a simple, original low-poly explorer.
+  player = new THREE.Group();
+  player.position.set(0, 0, 4);
+  const jacket = material(0x2d756b);
+  const skin = material(0xc98e69);
+  playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.85, 4, 8), jacket);
+  playerBody.position.y = 1.05;
+  playerBody.castShadow = true;
+  player.add(playerBody);
+  playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), skin);
+  playerHead.position.y = 1.95;
+  playerHead.castShadow = true;
+  player.add(playerHead);
+  const backpack = addBox(player, 0.62, 0.72, 0.25, 0, 1.1, -0.48, material(0x263d45));
+  backpack.castShadow = true;
+  scene.add(player);
+
+  resizeGame();
+  window.addEventListener("resize", resizeGame);
+}
+
+function resizeGame() {
+  if (!renderer || !camera || !canvas) return;
+  const width = Math.max(1, canvas.clientWidth);
+  const height = Math.max(1, canvas.clientHeight);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+function setGameVisible(visible) {
+  gameScreen.hidden = !visible;
+  menu.hidden = visible;
+  topbar.hidden = visible;
+  footer.hidden = visible;
+  if (visible && !renderer) buildCity();
+  if (visible) {
+    running = true;
+    clock.getDelta();
+    animate();
+  } else {
+    running = false;
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+  }
+}
+
+function animate() {
+  if (!running) return;
+  animationFrame = requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.04);
+
+  let x = moveInput.x;
+  let z = moveInput.y;
+  if (keys.has("a") || keys.has("arrowleft")) x -= 1;
+  if (keys.has("d") || keys.has("arrowright")) x += 1;
+  if (keys.has("w") || keys.has("arrowup")) z -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) z += 1;
+  const length = Math.hypot(x, z);
+  if (length > 1) { x /= length; z /= length; }
+
+  if (length > 0.05) {
+    const speed = currentGear === "SKATE" ? 11 : 6.2;
+    const direction = cameraYaw;
+    const worldX = x * Math.cos(direction) + z * Math.sin(direction);
+    const worldZ = -x * Math.sin(direction) + z * Math.cos(direction);
+    player.position.x += worldX * speed * delta;
+    player.position.z += worldZ * speed * delta;
+    yaw = Math.atan2(worldX, worldZ);
+    player.rotation.y = yaw;
+  }
+
+  if (!onGround) {
+    jumpVelocity -= 19 * delta;
+    player.position.y += jumpVelocity * delta;
+    if (player.position.y <= 0) {
+      player.position.y = 0;
+      jumpVelocity = 0;
+      onGround = true;
+    }
+  }
+
+  // Keep the explorer inside the playable neighbourhood.
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -88, 88);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -88, 88);
+
+  const distance = 10;
+  const targetX = player.position.x - Math.sin(cameraYaw) * distance;
+  const targetZ = player.position.z - Math.cos(cameraYaw) * distance;
+  camera.position.lerp(new THREE.Vector3(targetX, player.position.y + 6.2, targetZ), 0.09);
+  camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z);
+  renderer.render(scene, camera);
+}
+
+function bindJoystick() {
+  if (!stick || !stickKnob) return;
+  const maxRadius = 34;
+  const update = event => {
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = event.clientX - cx;
+    let dy = event.clientY - cy;
+    const length = Math.hypot(dx, dy);
+    if (length > maxRadius) { dx = dx / length * maxRadius; dy = dy / length * maxRadius; }
+    moveInput.x = dx / maxRadius;
+    moveInput.y = dy / maxRadius;
+    stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  };
+  stick.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    stick.setPointerCapture(event.pointerId);
+    update(event);
+  });
+  stick.addEventListener("pointermove", event => { if (stick.hasPointerCapture(event.pointerId)) update(event); });
+  const reset = event => {
+    if (stick.hasPointerCapture(event.pointerId)) stick.releasePointerCapture(event.pointerId);
+    moveInput.x = 0;
+    moveInput.y = 0;
+    stickKnob.style.transform = "translate(-50%, -50%)";
+  };
+  stick.addEventListener("pointerup", reset);
+  stick.addEventListener("pointercancel", reset);
+}
+
+playButton?.addEventListener("click", () => setGameVisible(true));
+exitButton?.addEventListener("click", () => setGameVisible(false));
+jumpButton?.addEventListener("click", () => {
+  if (onGround) { jumpVelocity = 8.5; onGround = false; }
+});
+cameraButton?.addEventListener("click", () => { cameraYaw += Math.PI / 4; });
+gearButton?.addEventListener("click", () => { gearPanel.hidden = !gearPanel.hidden; });
+gearPanel?.querySelectorAll("[data-gear]").forEach(button => {
+  button.addEventListener("click", () => {
+    currentGear = button.dataset.gear;
+    gearButton.textContent = currentGear;
+    gearCurrent.textContent = `ÉQUIPEMENT : ${currentGear}`;
+    gearPanel.hidden = true;
+    if (hint) hint.textContent = currentGear === "SKATE" ? "Skate sélectionné : déplacement plus rapide !" : `${currentGear} sélectionné.`;
+  });
+});
+canvas?.addEventListener("pointerdown", event => {
+  if (event.clientX > window.innerWidth * 0.48) canvas.dataset.dragX = String(event.clientX);
+});
+canvas?.addEventListener("pointermove", event => {
+  if (canvas.dataset.dragX !== undefined && event.buttons) {
+    const previous = Number(canvas.dataset.dragX);
+    cameraYaw -= (event.clientX - previous) * 0.006;
+    canvas.dataset.dragX = String(event.clientX);
+  }
+});
+canvas?.addEventListener("pointerup", () => { delete canvas.dataset.dragX; });
+canvas?.addEventListener("pointercancel", () => { delete canvas.dataset.dragX; });
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+  keys.add(key);
+  if (key === " " && running && onGround) { jumpVelocity = 8.5; onGround = false; }
+});
+window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => keys.clear());
+bindJoystick();
+console.info("Los Santos Reborn — ville 3D prête.");
