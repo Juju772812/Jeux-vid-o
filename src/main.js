@@ -20,6 +20,8 @@ const stickKnob = stick?.querySelector(".stick-knob");
 
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
+const traffic = [];
+const pedestrians = [];
 let running = false;
 let yaw = 0;
 let cameraYaw = 0;
@@ -67,6 +69,62 @@ function createCar() {
   carGroup.position.set(4, 0, -4);
   scene.add(carGroup);
   return carGroup;
+}
+
+function createTrafficVehicle(color, x, z, direction) {
+  const group = new THREE.Group();
+  const bodyMat = material(color, 0.48);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x304b55, roughness: 0.25, metalness: 0.15 });
+  const tireMat = material(0x171b1d);
+  addBox(group, 1.85, 0.62, 3.5, 0, 0.65, 0, bodyMat);
+  addBox(group, 1.48, 0.72, 1.8, 0, 1.25, -0.15, glassMat);
+  const lamp = new THREE.MeshStandardMaterial({ color: 0xffe6b0, emissive: 0x55401b });
+  addBox(group, 0.32, 0.15, 0.06, -0.58, 0.72, 1.78, lamp);
+  addBox(group, 0.32, 0.15, 0.06, 0.58, 0.72, 1.78, lamp);
+  const wheels = [];
+  for (const wx of [-0.94, 0.94]) for (const wz of [-1.12, 1.12]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 12), tireMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.36, wz);
+    group.add(wheel);
+    wheels.push(wheel);
+  }
+  group.position.set(x, 0, z);
+  group.rotation.y = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+  scene.add(group);
+  traffic.push({ group, wheels, direction, speed: 4.2 + traffic.length % 3 * 0.8 });
+}
+
+function createPedestrian(x, z, phase) {
+  const person = new THREE.Group();
+  const colors = [0x9b654d, 0x496b8c, 0x8b8050, 0x765d82];
+  const shirt = material(colors[pedestrians.length % colors.length]);
+  const skin = material(0xc98e69);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.55, 3, 6), shirt);
+  body.position.y = 0.72;
+  body.castShadow = true;
+  person.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 7), skin);
+  head.position.y = 1.28;
+  person.add(head);
+  person.position.set(x, 0, z);
+  scene.add(person);
+  pedestrians.push({ person, phase, originX: x, originZ: z });
+}
+
+function updateAmbientLife(delta) {
+  for (const vehicle of traffic) {
+    vehicle.group.position.x += vehicle.direction * vehicle.speed * delta;
+    if (vehicle.group.position.x > 108) vehicle.group.position.x = -108;
+    if (vehicle.group.position.x < -108) vehicle.group.position.x = 108;
+    vehicle.wheels.forEach(wheel => { wheel.rotation.x += vehicle.speed * delta; });
+  }
+  for (const walker of pedestrians) {
+    walker.phase += delta * 0.55;
+    walker.person.position.x = walker.originX + Math.sin(walker.phase) * 5.5;
+    walker.person.position.z = walker.originZ + Math.cos(walker.phase * 0.7) * 0.65;
+    walker.person.rotation.y = Math.cos(walker.phase) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+  }
 }
 
 function buildCity() {
@@ -175,6 +233,18 @@ function buildCity() {
   backpack.castShadow = true;
   scene.add(player);
 
+  // Calm ambient traffic stays on the main avenue.
+  createTrafficVehicle(0xc45c43, -72, -4.7, 1);
+  createTrafficVehicle(0xd6b34f, 65, 4.7, -1);
+  createTrafficVehicle(0x587f9a, -18, -4.7, 1);
+  createTrafficVehicle(0x8b9b8a, 28, 4.7, -1);
+
+  // Pedestrians stroll along the sidewalks, away from the roadway.
+  createPedestrian(-20, 10.7, 0.2);
+  createPedestrian(18, 10.7, 2.4);
+  createPedestrian(-38, -10.7, 4.1);
+  createPedestrian(42, -10.7, 1.2);
+
   resizeGame();
   window.addEventListener("resize", resizeGame);
 }
@@ -208,6 +278,7 @@ function animate() {
   if (!running) return;
   animationFrame = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.04);
+  updateAmbientLife(delta);
 
   let x = moveInput.x;
   let z = moveInput.y;
