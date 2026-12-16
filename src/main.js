@@ -13,10 +13,13 @@ const gearPanel = document.querySelector("#gear-panel");
 const gearCurrent = document.querySelector("#gear-current");
 const jumpButton = document.querySelector("#jump-button");
 const cameraButton = document.querySelector("#camera-button");
+const vehicleButton = document.querySelector("#vehicle-button");
+const modeLabel = document.querySelector("#mode-label");
 const stick = document.querySelector("#move-stick");
 const stickKnob = stick?.querySelector(".stick-knob");
 
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
+let car, carWheels = [], inVehicle = false;
 let running = false;
 let yaw = 0;
 let cameraYaw = 0;
@@ -38,6 +41,32 @@ function addBox(parent, width, height, depth, x, y, z, mat) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
+}
+
+function createCar() {
+  const carGroup = new THREE.Group();
+  const bodyMat = material(0x287f78, 0.45);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x29414a, metalness: 0.25, roughness: 0.2 });
+  const tireMat = material(0x171b1d);
+  addBox(carGroup, 2.15, 0.72, 4.1, 0, 0.72, 0, bodyMat);
+  addBox(carGroup, 1.65, 0.78, 2.15, 0, 1.42, -0.18, glassMat);
+  addBox(carGroup, 1.9, 0.13, 0.8, 0, 1.1, 1.55, bodyMat);
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0x5c4218 });
+  addBox(carGroup, 0.42, 0.2, 0.08, -0.68, 0.82, 2.07, lampMat);
+  addBox(carGroup, 0.42, 0.2, 0.08, 0.68, 0.82, 2.07, lampMat);
+  for (const x of [-1.08, 1.08]) {
+    for (const z of [-1.35, 1.35]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.24, 16), tireMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, 0.45, z);
+      wheel.castShadow = true;
+      carGroup.add(wheel);
+      carWheels.push(wheel);
+    }
+  }
+  carGroup.position.set(4, 0, -4);
+  scene.add(carGroup);
+  return carGroup;
 }
 
 function buildCity() {
@@ -190,14 +219,19 @@ function animate() {
   if (length > 1) { x /= length; z /= length; }
 
   if (length > 0.05) {
-    const speed = currentGear === "SKATE" ? 11 : 6.2;
+    const speed = inVehicle ? 13 : (currentGear === "SKATE" ? 11 : 6.2);
     const direction = cameraYaw;
     const worldX = x * Math.cos(direction) + z * Math.sin(direction);
     const worldZ = -x * Math.sin(direction) + z * Math.cos(direction);
-    player.position.x += worldX * speed * delta;
-    player.position.z += worldZ * speed * delta;
+    const mover = inVehicle ? car : player;
+    mover.position.x += worldX * speed * delta;
+    mover.position.z += worldZ * speed * delta;
     yaw = Math.atan2(worldX, worldZ);
-    player.rotation.y = yaw;
+    mover.rotation.y = yaw;
+    if (inVehicle) {
+      player.position.copy(car.position);
+      carWheels.forEach(wheel => { wheel.rotation.x += speed * delta * 0.8; });
+    }
   }
 
   if (!onGround) {
@@ -220,6 +254,29 @@ function animate() {
   camera.position.lerp(new THREE.Vector3(targetX, player.position.y + 6.2, targetZ), 0.09);
   camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z);
   renderer.render(scene, camera);
+}
+
+function toggleVehicle() {
+  if (!car || !player) return;
+  if (inVehicle) {
+    inVehicle = false;
+    player.visible = true;
+    player.position.set(car.position.x + 2.5, 0, car.position.z);
+    vehicleButton.textContent = "CONDUIRE";
+    modeLabel.textContent = "EN EXPLORATION";
+    if (hint) hint.textContent = "Tu es sorti du véhicule. Approche-toi pour reprendre le volant.";
+    return;
+  }
+  const distance = player.position.distanceTo(car.position);
+  if (distance > 4.2) {
+    if (hint) hint.textContent = "Approche-toi de la voiture pour pouvoir monter.";
+    return;
+  }
+  inVehicle = true;
+  player.visible = false;
+  vehicleButton.textContent = "SORTIR";
+  modeLabel.textContent = "AU VOLANT";
+  if (hint) hint.textContent = "Tu conduis ! Utilise le joystick ou WASD pour rouler.";
 }
 
 function bindJoystick() {
@@ -254,7 +311,8 @@ function bindJoystick() {
 }
 
 playButton?.addEventListener("click", () => setGameVisible(true));
-exitButton?.addEventListener("click", () => setGameVisible(false));
+exitButton?.addEventListener("click", () => { if (inVehicle) toggleVehicle(); setGameVisible(false); });
+vehicleButton?.addEventListener("click", toggleVehicle);
 jumpButton?.addEventListener("click", () => {
   if (onGround) { jumpVelocity = 8.5; onGround = false; }
 });
@@ -285,7 +343,8 @@ window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
   keys.add(key);
-  if (key === " " && running && onGround) { jumpVelocity = 8.5; onGround = false; }
+  if (key === " " && running && !inVehicle && onGround) { jumpVelocity = 8.5; onGround = false; }
+  if (key === "e" && running) toggleVehicle();
 });
 window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
