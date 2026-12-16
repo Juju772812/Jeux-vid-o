@@ -20,6 +20,10 @@ const stickKnob = stick?.querySelector(".stick-knob");
 
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
+let interiorMode = false;
+const shopDoor = new THREE.Vector3(0, 0, 17.5);
+const interiorOrigin = new THREE.Vector3(140, 0, 140);
+let outsidePosition = new THREE.Vector3(0, 0, 17.5);
 const traffic = [];
 const pedestrians = [];
 let running = false;
@@ -201,6 +205,47 @@ function buildCity() {
     }
   }
 
+  // A small original neighbourhood shop with a clearly visible entrance.
+  const shop = new THREE.Group();
+  const shopWall = material(0xd0b99a);
+  const shopTrim = material(0x365b5c);
+  const shopGlass = new THREE.MeshStandardMaterial({ color: 0x6f9da0, roughness: 0.22, metalness: 0.12 });
+  addBox(shop, 12, 7, 0.7, 0, 3.5, -4, shopWall);
+  addBox(shop, 12, 7, 0.7, 0, 3.5, 4, shopWall);
+  addBox(shop, 0.7, 7, 8, -6, 3.5, 0, shopWall);
+  addBox(shop, 0.7, 7, 8, 6, 3.5, 0, shopWall);
+  addBox(shop, 4.7, 0.7, 0.7, -3.65, 6.65, -4, shopWall);
+  addBox(shop, 4.7, 0.7, 0.7, 3.65, 6.65, -4, shopWall);
+  addBox(shop, 2.6, 0.7, 0.7, 0, 6.65, -4, shopTrim);
+  addBox(shop, 3.8, 0.25, 0.25, 0, 6.1, -4.43, shopTrim);
+  addBox(shop, 3.8, 2.5, 0.12, -4.05, 2.4, -4.42, shopGlass);
+  addBox(shop, 3.8, 2.5, 0.12, 4.05, 2.4, -4.42, shopGlass);
+  addBox(shop, 1.8, 3.3, 0.18, 0, 1.65, -4.42, shopTrim);
+  addBox(shop, 0.12, 3.1, 0.08, 0, 1.55, -4.55, shopGlass);
+  shop.position.set(0, 0, 25);
+  scene.add(shop);
+  addBox(scene, 14, 0.25, 10, 0, 0.12, 25, material(0x77766b));
+
+  // A furnished, walkable shop interior in a separate pocket of the map.
+  const room = new THREE.Group();
+  const floorMat = material(0xb99f7b);
+  const insideWall = material(0xe4d8c3);
+  addBox(room, 14, 0.25, 10, 0, 0, 0, floorMat);
+  addBox(room, 14, 6, 0.3, 0, 3, -5, insideWall);
+  addBox(room, 14, 6, 0.3, 0, 3, 5, insideWall);
+  addBox(room, 0.3, 6, 10, -7, 3, 0, insideWall);
+  addBox(room, 0.3, 6, 10, 7, 3, 0, insideWall);
+  addBox(room, 14, 0.2, 10, 0, 6, 0, material(0x9d927f));
+  addBox(room, 5.2, 0.8, 1.1, -3.4, 0.55, -2.1, material(0x78583f));
+  addBox(room, 4.2, 1.4, 0.35, -3.4, 1.55, -2.45, material(0x527b78));
+  addBox(room, 3.6, 0.9, 1.4, 3.1, 0.55, 1.8, material(0x8c6547));
+  addBox(room, 2.8, 0.12, 0.8, 3.1, 1.08, 1.8, material(0xd2b47c));
+  const warmLamp = new THREE.PointLight(0xffdca6, 18, 18);
+  warmLamp.position.set(0, 4.8, 0);
+  room.add(warmLamp);
+  room.position.copy(interiorOrigin);
+  scene.add(room);
+
   // Trees and street lamps.
   const trunkMat = material(0x70543a);
   const leafMats = [material(0x47775b), material(0x5b845e), material(0x718c5c)];
@@ -316,15 +361,42 @@ function animate() {
   }
 
   // Keep the explorer inside the playable neighbourhood.
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -88, 88);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -88, 88);
+  if (!interiorMode) {
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -88, 88);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, -88, 88);
+  }
 
+  if (interiorMode) {
+    player.position.x = THREE.MathUtils.clamp(player.position.x, interiorOrigin.x - 5.8, interiorOrigin.x + 5.8);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, interiorOrigin.z - 3.8, interiorOrigin.z + 3.8);
+  }
   const distance = 10;
   const targetX = player.position.x - Math.sin(cameraYaw) * distance;
   const targetZ = player.position.z - Math.cos(cameraYaw) * distance;
   camera.position.lerp(new THREE.Vector3(targetX, player.position.y + 6.2, targetZ), 0.09);
   camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z);
   renderer.render(scene, camera);
+}
+
+function toggleShopInterior() {
+  if (!player || inVehicle) return;
+  if (interiorMode) {
+    interiorMode = false;
+    player.position.copy(outsidePosition);
+    player.position.y = 0;
+    if (hint) hint.textContent = "Tu es ressorti de la boutique. Explore le quartier !";
+    return;
+  }
+  const distance = player.position.distanceTo(shopDoor);
+  if (distance > 4.5) {
+    if (hint) hint.textContent = "Approche-toi de l'entrée de la boutique pour entrer.";
+    return;
+  }
+  outsidePosition.copy(player.position);
+  interiorMode = true;
+  player.position.set(interiorOrigin.x, 0, interiorOrigin.z + 3.2);
+  player.rotation.y = Math.PI;
+  if (hint) hint.textContent = "Bienvenue dans la boutique ! Appuie sur E / ENTRER pour ressortir.";
 }
 
 function toggleVehicle() {
@@ -384,6 +456,8 @@ function bindJoystick() {
 playButton?.addEventListener("click", () => setGameVisible(true));
 exitButton?.addEventListener("click", () => { if (inVehicle) toggleVehicle(); setGameVisible(false); });
 vehicleButton?.addEventListener("click", toggleVehicle);
+const buildingButton = document.querySelector("#building-button");
+buildingButton?.addEventListener("click", toggleShopInterior);
 jumpButton?.addEventListener("click", () => {
   if (onGround) { jumpVelocity = 8.5; onGround = false; }
 });
@@ -415,7 +489,10 @@ window.addEventListener("keydown", event => {
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
   keys.add(key);
   if (key === " " && running && !inVehicle && onGround) { jumpVelocity = 8.5; onGround = false; }
-  if (key === "e" && running) toggleVehicle();
+  if (key === "e" && running) {
+    if (interiorMode || player.position.distanceTo(shopDoor) <= 4.5) toggleShopInterior();
+    else toggleVehicle();
+  }
 });
 window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
