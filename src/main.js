@@ -20,7 +20,7 @@ const stickKnob = stick?.querySelector(".stick-knob");
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
 let garagePanel, garageOpen = false;
-const garageDoor = new THREE.Vector3(17.5, 0, 0);
+const garageDoor = new THREE.Vector3(24, 0, -9.5);
 let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
 const trafficSignals = [];
