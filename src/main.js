@@ -17,16 +17,16 @@ const vehicleButton = document.querySelector("#vehicle-button");
 const modeLabel = document.querySelector("#mode-label");
 const stick = document.querySelector("#move-stick");
 const stickKnob = stick?.querySelector(".stick-knob");
-collectibleCounter = document.querySelector("#collectible-count");
-
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
+let garagePanel, garageOpen = false;
+const garageDoor = new THREE.Vector3(17.5, 0, 0);
 let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
 const trafficSignals = [];
 const collectibles = [];
 let collectedCount = 0;
-let collectibleCounter;
+let collectibleCounter = document.querySelector("#collectible-count");
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
 const interiorOrigin = new THREE.Vector3(140, 0, 140);
@@ -61,7 +61,9 @@ function createCar() {
   const bodyMat = material(0x287f78, 0.45);
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x29414a, metalness: 0.25, roughness: 0.2 });
   const tireMat = material(0x171b1d);
-  addBox(carGroup, 2.15, 0.72, 4.1, 0, 0.72, 0, bodyMat);
+  const carBody = addBox(carGroup, 2.15, 0.72, 4.1, 0, 0.72, 0, bodyMat);
+  carGroup.userData.paintMaterial = bodyMat;
+  carGroup.userData.carBody = carBody;
   addBox(carGroup, 1.65, 0.78, 2.15, 0, 1.42, -0.18, glassMat);
   addBox(carGroup, 1.9, 0.13, 0.8, 0, 1.1, 1.55, bodyMat);
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0x5c4218 });
@@ -279,6 +281,23 @@ function buildCity() {
   shop.position.set(0, 0, 25);
   scene.add(shop);
   addBox(scene, 14, 0.25, 10, 0, 0.12, 25, material(0x77766b));
+
+  // Garage de personnalisation, placé sur le côté de l'avenue.
+  const garage = new THREE.Group();
+  const garageWall = material(0x687b7b);
+  const garageTrim = material(0x263c40);
+  addBox(garage, 0.6, 6, 16, -6, 3, 0, garageWall);
+  addBox(garage, 0.6, 6, 16, 6, 3, 0, garageWall);
+  addBox(garage, 12, 6, 0.6, 0, 3, 8, garageWall);
+  addBox(garage, 12, 0.6, 16, 0, 6, 0, garageTrim);
+  addBox(garage, 12, 0.5, 0.7, 0, 5.7, -8, garageTrim);
+  addBox(garage, 0.35, 4.8, 0.35, -5.7, 2.4, -7.5, garageTrim);
+  addBox(garage, 0.35, 4.8, 0.35, 5.7, 2.4, -7.5, garageTrim);
+  const signMat = new THREE.MeshStandardMaterial({ color: 0x85e0c9, emissive: 0x1b5b4c, emissiveIntensity: 0.6 });
+  addBox(garage, 7, 1.1, 0.3, 0, 5.2, -8.35, signMat);
+  garage.position.set(24, 0, 0);
+  scene.add(garage);
+
 
   // A furnished, walkable shop interior in a separate pocket of the map.
   const room = new THREE.Group();
@@ -510,6 +529,44 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+
+function openGarage() {
+  if (!player || inVehicle || interiorMode) {
+    if (hint) hint.textContent = "Sors du véhicule et approche-toi du garage.";
+    return;
+  }
+  if (player.position.distanceTo(garageDoor) > 8.5) {
+    if (hint) hint.textContent = "Approche-toi du garage pour personnaliser ta voiture.";
+    return;
+  }
+  garageOpen = true;
+  if (garagePanel) garagePanel.hidden = false;
+  if (hint) hint.textContent = "Garage ouvert : choisis une couleur et un modèle.";
+}
+
+function closeGarage() {
+  garageOpen = false;
+  if (garagePanel) garagePanel.hidden = true;
+}
+
+function customizeCarColor(color) {
+  if (!car) return;
+  car.userData.paintMaterial.color.setHex(Number(color));
+  if (hint) hint.textContent = "Nouvelle couleur appliquée à ta voiture !";
+}
+
+function customizeCarModel(model) {
+  if (!car) return;
+  const settings = {
+    citadine: { scale: [0.88, 0.9, 0.88], label: "Citadine" },
+    berline: { scale: [1, 1, 1], label: "Berline" },
+    familiale: { scale: [1.08, 1.08, 1.12], label: "Familiale" }
+  };
+  const choice = settings[model] || settings.berline;
+  car.scale.set(...choice.scale);
+  if (hint) hint.textContent = `Modèle ${choice.label} sélectionné !`;
+}
+
 function toggleShopInterior() {
   if (!player || inVehicle) return;
   if (interiorMode) {
@@ -589,6 +646,12 @@ playButton?.addEventListener("click", () => setGameVisible(true));
 exitButton?.addEventListener("click", () => { if (inVehicle) toggleVehicle(); setGameVisible(false); });
 vehicleButton?.addEventListener("click", toggleVehicle);
 const buildingButton = document.querySelector("#building-button");
+const garageButton = document.querySelector("#garage-button");
+garagePanel = document.querySelector("#garage-panel");
+garageButton?.addEventListener("click", openGarage);
+garagePanel?.querySelectorAll("[data-color]")?.forEach(button => button.addEventListener("click", () => customizeCarColor(button.dataset.color)));
+garagePanel?.querySelectorAll("[data-model]")?.forEach(button => button.addEventListener("click", () => customizeCarModel(button.dataset.model)));
+document.querySelector("#garage-close")?.addEventListener("click", closeGarage);
 buildingButton?.addEventListener("click", toggleShopInterior);
 jumpButton?.addEventListener("click", () => {
   if (onGround) { jumpVelocity = 8.5; onGround = false; }
@@ -622,7 +685,9 @@ window.addEventListener("keydown", event => {
   keys.add(key);
   if (key === " " && running && !inVehicle && onGround) { jumpVelocity = 8.5; onGround = false; }
   if (key === "e" && running) {
-    if (interiorMode || player.position.distanceTo(shopDoor) <= 4.5) toggleShopInterior();
+    if (garageOpen) closeGarage();
+    else if (!inVehicle && !interiorMode && player.position.distanceTo(garageDoor) <= 8.5) openGarage();
+    else if (interiorMode || player.position.distanceTo(shopDoor) <= 4.5) toggleShopInterior();
     else toggleVehicle();
   }
 });
