@@ -20,6 +20,9 @@ const stickKnob = stick?.querySelector(".stick-knob");
 
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
+let sunLight, hemiLight, dayClock = 0.28;
+const streetLamps = [];
+const trafficSignals = [];
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
 const interiorOrigin = new THREE.Vector3(140, 0, 140);
@@ -147,8 +150,10 @@ function buildCity() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
-  scene.add(new THREE.HemisphereLight(0xd8efff, 0x65705a, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe0b5, 2.2);
+  hemiLight = new THREE.HemisphereLight(0xd8efff, 0x65705a, 2.0);
+  scene.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xffe0b5, 2.2);
+  const sun = sunLight;
   sun.position.set(-35, 65, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -246,7 +251,38 @@ function buildCity() {
   room.position.copy(interiorOrigin);
   scene.add(room);
 
-  // Trees and street lamps.
+  // Passages piétons aux abords du carrefour.
+  const crosswalkMat = material(0xf1eee0);
+  for (const side of [-1, 1]) {
+    for (let stripe = 0; stripe < 7; stripe++) {
+      addBox(scene, 1.15, 0.035, 0.55, side * (11.8 + stripe * 0.92), 0.14, -12.1, crosswalkMat);
+      addBox(scene, 0.55, 0.035, 1.15, -12.1, 0.14, side * (11.8 + stripe * 0.92), crosswalkMat);
+    }
+  }
+
+  // Feux tricolores décoratifs avec alternance automatique.
+  const poleMat = material(0x343b3c);
+  const signalHousing = material(0x202728);
+  const signalBulbs = [];
+  for (const [sx, sz] of [[-11, -11], [11, 11], [-11, 11], [11, -11]]) {
+    const pole = new THREE.Group();
+    addBox(pole, 0.18, 5.2, 0.18, 0, 2.6, 0, poleMat);
+    addBox(pole, 0.72, 1.9, 0.55, 0, 4.65, 0, signalHousing);
+    const bulbs = [];
+    for (let i = 0; i < 3; i++) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), new THREE.MeshStandardMaterial({
+        color: [0xff3328, 0xffc928, 0x35d46b][i], emissive: [0x000000, 0x000000, 0x000000][i]
+      }));
+      bulb.position.set(0, 5.25 - i * 0.58, 0.29);
+      pole.add(bulb);
+      bulbs.push(bulb);
+    }
+    pole.position.set(sx, 0, sz);
+    scene.add(pole);
+    trafficSignals.push({ bulbs, offset: trafficSignals.length * 2.2 });
+  }
+
+  // Trees and lampadaires équipés d'une lumière qui s'allume le soir.
   const trunkMat = material(0x70543a);
   const leafMats = [material(0x47775b), material(0x5b845e), material(0x718c5c)];
   for (let i = -4; i <= 4; i++) {
@@ -254,6 +290,20 @@ function buildCity() {
       const x = i * 18 + side * 13.2;
       const z = (i % 2) * 8 - 4;
       addBox(scene, 0.5, 2.5, 0.5, x, 1.25, z, trunkMat);
+      if (i % 2 === 0) {
+        const lampPost = new THREE.Group();
+        addBox(lampPost, 0.16, 5.5, 0.16, 0, 2.75, 0, poleMat);
+        addBox(lampPost, 1.1, 0.14, 0.14, 0.45, 5.35, 0, poleMat);
+        const shade = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe4a6, emissive: 0xffc66b, emissiveIntensity: 0.0 }));
+        shade.position.set(0.9, 5.2, 0);
+        lampPost.add(shade);
+        const glow = new THREE.PointLight(0xffd58a, 0, 15);
+        glow.position.set(0.9, 5.05, 0);
+        lampPost.add(glow);
+        lampPost.position.set(x + side * 1.2, 0, z);
+        scene.add(lampPost);
+        streetLamps.push({ shade, glow });
+      }
       const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), leafMats[(i + 4) % leafMats.length]);
       crown.position.set(x, 3.5, z);
       crown.castShadow = true;
@@ -294,6 +344,37 @@ function buildCity() {
   window.addEventListener("resize", resizeGame);
 }
 
+function updateDayNight(delta) {
+  dayClock = (dayClock + delta * 0.006) % 1;
+  const daylight = Math.max(0, Math.sin(dayClock * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5);
+  const night = 1 - daylight;
+  if (sunLight) {
+    sunLight.intensity = 0.18 + daylight * 2.15;
+    sunLight.color.setHSL(0.11, 0.55, 0.55 + daylight * 0.12);
+    sunLight.position.set(Math.cos(dayClock * Math.PI * 2) * 45, 12 + daylight * 55, Math.sin(dayClock * Math.PI * 2) * 35);
+  }
+  if (hemiLight) hemiLight.intensity = 0.35 + daylight * 1.7;
+  if (scene) {
+    const sky = new THREE.Color(0x17263d).lerp(new THREE.Color(0x9bc0c2), daylight);
+    scene.background.copy(sky);
+    scene.fog.color.copy(sky);
+  }
+  streetLamps.forEach(({ shade, glow }) => {
+    glow.intensity = night * 1.8;
+    shade.material.emissiveIntensity = night * 1.6;
+  });
+  const phase = (dayClock * 24) % 24;
+  trafficSignals.forEach(signal => {
+    const green = (phase + signal.offset) % 12 < 6;
+    signal.bulbs[0].material.emissive.setHex(green ? 0x000000 : 0x9b1008);
+    signal.bulbs[1].material.emissive.setHex(0x000000);
+    signal.bulbs[2].material.emissive.setHex(green ? 0x087d2d : 0x000000);
+    signal.bulbs.forEach((bulb, i) => {
+      bulb.material.emissiveIntensity = (i === 0 && !green) || (i === 2 && green) ? 1.4 : 0.05;
+    });
+  });
+}
+
 function resizeGame() {
   if (!renderer || !camera || !canvas) return;
   const width = Math.max(1, canvas.clientWidth);
@@ -324,6 +405,7 @@ function animate() {
   animationFrame = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.04);
   updateAmbientLife(delta);
+  updateDayNight(delta);
 
   let x = moveInput.x;
   let z = moveInput.y;
