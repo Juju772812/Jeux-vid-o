@@ -120,3 +120,5 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
 .extra-missions button { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #85e0c977; border-radius: 8px; color: white; background: #ffffff10; font-size: .65rem; font-weight: 800; text-align: left; cursor: pointer; }
 .extra-missions button:hover { background: #85e0c933; }
 #extra-mission-status { margin: 2px 0 0; color: #c9d8d6; font-size: .7rem; line-height: 1.45; }
+
+#weather-label { color: #b9d8e8; }
