@@ -17,12 +17,16 @@ const vehicleButton = document.querySelector("#vehicle-button");
 const modeLabel = document.querySelector("#mode-label");
 const stick = document.querySelector("#move-stick");
 const stickKnob = stick?.querySelector(".stick-knob");
+collectibleCounter = document.querySelector("#collectible-count");
 
 let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
 let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
 const trafficSignals = [];
+const collectibles = [];
+let collectedCount = 0;
+let collectibleCounter;
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
 const interiorOrigin = new THREE.Vector3(140, 0, 140);
@@ -135,6 +139,47 @@ function updateAmbientLife(delta) {
 }
 
 
+
+function createCollectibles() {
+  const positions = [[0, 0, 14], [18, 0, 0], [-18, 0, 0], [0, 0, -18], [36, 0, 10], [-36, 0, -10], [54, 0, -4], [-54, 0, 4]];
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd45c, metalness: 0.65, roughness: 0.28, emissive: 0x68420a, emissiveIntensity: 0.35 });
+  positions.forEach(([x, y, z], index) => {
+    const token = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.16, 10, 20), gold);
+    ring.rotation.x = Math.PI / 2;
+    token.add(ring);
+    const center = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 16), gold);
+    center.rotation.x = Math.PI / 2;
+    token.add(center);
+    token.position.set(x, 1.15, z);
+    token.userData.phase = index * 0.8;
+    scene.add(token);
+    collectibles.push(token);
+  });
+  updateCollectibleCounter();
+}
+
+function updateCollectibleCounter() {
+  if (collectibleCounter) collectibleCounter.textContent = `JETONS : ${collectedCount}/${collectibles.length}`;
+}
+
+function updateCollectibles(delta) {
+  const collector = inVehicle ? car : player;
+  if (!collector || interiorMode) return;
+  for (let i = collectibles.length - 1; i >= 0; i--) {
+    const token = collectibles[i];
+    token.rotation.y += delta * 1.8;
+    token.position.y = 1.15 + Math.sin(performance.now() * 0.002 + token.userData.phase) * 0.16;
+    if (collector.position.distanceTo(token.position) < 1.8) {
+      scene.remove(token);
+      collectibles.splice(i, 1);
+      collectedCount++;
+      updateCollectibleCounter();
+      if (hint) hint.textContent = `Jeton récupéré ! ${collectedCount} sur 8 trouvés.`;
+    }
+  }
+}
+
 function buildCity() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bc0c2);
@@ -170,6 +215,7 @@ function buildCity() {
   scene.add(ground);
 
   car = createCar();
+  createCollectibles();
 
   const roadMat = material(0x303b40);
   const lineMat = material(0xe4d6a8);
@@ -409,6 +455,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.04);
   updateAmbientLife(delta);
   updateDayNight(delta);
+  updateCollectibles(delta);
 
   let x = moveInput.x;
   let z = moveInput.y;
