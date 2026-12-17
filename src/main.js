@@ -32,6 +32,7 @@ let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
 const trafficSignals = [];
 const collectibles = [];
+const collectedTokenIds = new Set();
 let collectedCount = 0;
 let credits = 0;
 let missionActive = false;
@@ -159,8 +160,11 @@ function updateAmbientLife(delta) {
 function createCollectibles() {
   const positions = [[0, 0, 14], [18, 0, 0], [-18, 0, 0], [0, 0, -18], [36, 0, 10], [-36, 0, -10], [54, 0, -4], [-54, 0, 4]];
   const gold = new THREE.MeshStandardMaterial({ color: 0xffd45c, metalness: 0.65, roughness: 0.28, emissive: 0x68420a, emissiveIntensity: 0.35 });
+  collectedCount = collectedTokenIds.size;
   positions.forEach(([x, y, z], index) => {
+    if (collectedTokenIds.has(index)) return;
     const token = new THREE.Group();
+    token.userData.tokenId = index;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.16, 10, 20), gold);
     ring.rotation.x = Math.PI / 2;
     token.add(ring);
@@ -189,7 +193,9 @@ function updateCollectibles(delta) {
     if (collector.position.distanceTo(token.position) < 1.8) {
       scene.remove(token);
       collectibles.splice(i, 1);
+      collectedTokenIds.add(token.userData.tokenId);
       collectedCount++;
+      saveProgress();
       updateCollectibleCounter();
       if (hint) hint.textContent = `Jeton récupéré ! ${collectedCount} sur 8 trouvés.`;
     }
@@ -198,6 +204,70 @@ function updateCollectibles(delta) {
 
 function updateCreditsCounter() {
   if (creditsCounter) creditsCounter.textContent = `CRÉDITS : ${credits}`;
+}
+
+const SAVE_KEY = "los-santos-reborn-save-v1";
+
+function saveProgress() {
+  try {
+    const data = {
+      credits,
+      collectedTokenIds: [...collectedTokenIds],
+      missionActive,
+      missionStage,
+      missionComplete,
+      activeExtraMission,
+      completedExtraMissions: [...completedExtraMissions]
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (error) {
+    console.warn("Sauvegarde locale indisponible.", error);
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return;
+    credits = Number.isFinite(data.credits) ? Math.max(0, Math.floor(data.credits)) : 0;
+    if (Array.isArray(data.collectedTokenIds)) {
+      data.collectedTokenIds.forEach(id => {
+        if (Number.isInteger(id) && id >= 0 && id < 8) collectedTokenIds.add(id);
+      });
+    }
+    collectedCount = collectedTokenIds.size;
+    missionComplete = data.missionComplete === true;
+    missionActive = data.missionActive === true && !missionComplete;
+    missionStage = missionActive && data.missionStage === 1 ? 1 : 0;
+    completedExtraMissions.clear();
+    if (Array.isArray(data.completedExtraMissions)) {
+      data.completedExtraMissions.forEach(id => {
+        if (id === "collect" || id === "explore") completedExtraMissions.add(id);
+      });
+    }
+    activeExtraMission = ["collect", "explore"].includes(data.activeExtraMission) && !completedExtraMissions.has(data.activeExtraMission) && missionComplete
+      ? data.activeExtraMission
+      : null;
+  } catch (error) {
+    console.warn("Impossible de lire la sauvegarde locale.", error);
+  }
+}
+
+function refreshMissionStatus() {
+  if (missionStatus) {
+    if (missionComplete) missionStatus.textContent = "Mission du quartier terminée ! Récompense déjà obtenue.";
+    else if (missionActive) missionStatus.textContent = missionStage === 1 ? "Objectif 2/2 : rends-toi au garage." : "Objectif 1/2 : rends-toi à la boutique du quartier.";
+    else missionStatus.textContent = "Prêt à partir ? Lance la mission pour afficher ton objectif.";
+  }
+  if (extraMissionStatus) {
+    if (activeExtraMission === "collect") extraMissionStatus.textContent = "Mission en cours : récupère 4 jetons au total dans la ville.";
+    else if (activeExtraMission === "explore") extraMissionStatus.textContent = "Mission en cours : rejoins le carrefour central.";
+    else if (completedExtraMissions.size === 2) extraMissionStatus.textContent = "Toutes les missions secondaires sont terminées !";
+    else if (!missionComplete) extraMissionStatus.textContent = "Termine la mission du quartier pour débloquer ces deux missions.";
+    else extraMissionStatus.textContent = "Missions secondaires débloquées : choisis ton objectif.";
+  }
 }
 
 function startCityMission() {
@@ -209,6 +279,7 @@ function startCityMission() {
   missionStage = 0;
   if (missionStatus) missionStatus.textContent = "Objectif 1/2 : rends-toi à la boutique du quartier.";
   if (hint) hint.textContent = "Mission lancée : visite la boutique, puis le garage.";
+  saveProgress();
 }
 
 function startExtraMission(id) {
@@ -223,6 +294,7 @@ function startExtraMission(id) {
   activeExtraMission = id;
   if (extraMissionStatus) extraMissionStatus.textContent = id === "collect" ? "Objectif : récupère 4 jetons au total dans la ville." : "Objectif : rejoins le carrefour central de la ville.";
   if (hint) hint.textContent = "Nouvelle mission lancée ! Consulte le panneau MISSIONS pour suivre l’objectif.";
+  saveProgress();
 }
 
 function completeExtraMission(id, reward) {
@@ -233,6 +305,7 @@ function completeExtraMission(id, reward) {
   const label = id === "collect" ? "Collectionneur" : "Retour au centre";
   if (extraMissionStatus) extraMissionStatus.textContent = `${label} terminée ! +${reward} crédits. Récompense obtenue.`;
   if (hint) hint.textContent = `Mission réussie ! +${reward} crédits.`;
+  saveProgress();
 }
 
 function updateMission() {
@@ -242,6 +315,7 @@ function updateMission() {
     missionStage = 1;
     if (missionStatus) missionStatus.textContent = "Objectif 2/2 : rends-toi au garage.";
     if (hint) hint.textContent = "Bien joué ! Prochaine étape : le garage.";
+    saveProgress();
   } else if (missionActive && missionStage === 1 && actor.position.distanceTo(garageDoor) < 7) {
     missionActive = false;
     missionComplete = true;
@@ -249,6 +323,8 @@ function updateMission() {
     updateCreditsCounter();
     if (missionStatus) missionStatus.textContent = "Mission réussie ! +250 crédits. Tu peux continuer à explorer.";
     if (hint) hint.textContent = "Mission terminée ! Tu as gagné 250 crédits.";
+    saveProgress();
+    refreshMissionStatus();
   }
   if (activeExtraMission === "collect" && collectedCount >= 4) completeExtraMission("collect", 150);
   if (activeExtraMission === "explore" && !interiorMode && actor.position.distanceTo(new THREE.Vector3(0, 0, 0)) < 5) completeExtraMission("explore", 200);
@@ -782,6 +858,13 @@ function bindJoystick() {
   stick.addEventListener("pointerup", reset);
   stick.addEventListener("pointercancel", reset);
 }
+
+loadProgress();
+updateCreditsCounter();
+updateCollectibleCounter();
+refreshMissionStatus();
+window.addEventListener("pagehide", saveProgress);
+window.addEventListener("beforeunload", saveProgress);
 
 playButton?.addEventListener("click", () => setGameVisible(true));
 exitButton?.addEventListener("click", () => { if (inVehicle) toggleVehicle(); setGameVisible(false); });
