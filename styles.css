@@ -105,3 +105,12 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
 .garage-models button { flex: 1 1 28%; min-height: 40px; padding: 6px; border: 1px solid #85e0c988; border-radius: 8px; color: white; background: #ffffff10; font-size: .58rem; font-weight: 800; }
 .garage-models button:hover, .garage-heading button:hover { background: #85e0c933; }
 .garage-button { border-color: #ffdf79; }
+
+
+.mission-panel { position: absolute; top: 50%; left: 50%; z-index: 9; width: min(360px, calc(100vw - 32px)); padding: 18px; transform: translate(-50%, -50%); border: 1px solid #85e0c9aa; border-radius: 18px; color: white; background: #0b1825f5; box-shadow: 0 16px 50px #000b; }
+.mission-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--mint); font-size: .82rem; letter-spacing: .08em; }
+.mission-heading span { color: #ffdf79; font-size: .62rem; white-space: nowrap; }
+.mission-panel p { color: #d3dddf; font-size: .82rem; line-height: 1.55; }
+#mission-status { min-height: 42px; margin: 12px 0; padding: 10px; border-radius: 9px; color: #f5e9c9; background: #ffffff10; font-size: .75rem; line-height: 1.45; }
+#mission-start { width: 100%; min-height: 42px; border: 0; border-radius: 9px; color: #07120f; background: var(--mint); font-size: .7rem; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
+.mission-button { border-color: #85e0c9; }
