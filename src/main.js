@@ -22,17 +22,12 @@ let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
 let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
-const trafficSignals = [];
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
 const interiorOrigin = new THREE.Vector3(140, 0, 140);
 let outsidePosition = new THREE.Vector3(0, 0, 17.5);
 const traffic = [];
 const pedestrians = [];
-const streetLights = [];
-const trafficSignals = [];
-let dayNightElapsed = 0;
-let hemisphereLight, sunLight;
 let running = false;
 let yaw = 0;
 let cameraYaw = 0;
@@ -139,60 +134,6 @@ function updateAmbientLife(delta) {
 }
 
 
-function createStreetLamp(x, z) {
-  const poleMat = material(0x39464a);
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffc45c, emissiveIntensity: 0 });
-  addBox(scene, 0.18, 5.2, 0.18, x, 2.6, z, poleMat);
-  addBox(scene, 0.9, 0.16, 0.35, x + (x > 0 ? -0.3 : 0.3), 5.1, z, poleMat);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampMat);
-  bulb.position.set(x + (x > 0 ? -0.65 : 0.65), 4.95, z);
-  scene.add(bulb);
-  const glow = new THREE.PointLight(0xffd18a, 0, 17, 2);
-  glow.position.copy(bulb.position);
-  glow.position.y -= 0.12;
-  scene.add(glow);
-  streetLights.push({ lampMat, glow });
-}
-
-function createTrafficSignal(x, z, axis) {
-  const poleMat = material(0x3c4548);
-  addBox(scene, 0.16, 3.8, 0.16, x, 1.9, z, poleMat);
-  addBox(scene, 0.72, 1.55, 0.42, x, 3.75, z, material(0x20282b));
-  const redMat = new THREE.MeshStandardMaterial({ color: 0x551b18, emissive: 0x000000 });
-  const greenMat = new THREE.MeshStandardMaterial({ color: 0x174c2a, emissive: 0x000000 });
-  const red = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), redMat);
-  const green = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), greenMat);
-  red.position.set(x, 4.15, z + 0.23);
-  green.position.set(x, 3.35, z + 0.23);
-  scene.add(red, green);
-  trafficSignals.push({ axis, redMat, greenMat });
-}
-
-function updateDayNight(delta) {
-  dayNightElapsed = (dayNightElapsed + delta) % 120;
-  const phase = dayNightElapsed / 120 * Math.PI * 2;
-  const daylight = THREE.MathUtils.clamp(0.5 + 0.5 * Math.sin(phase - Math.PI / 2), 0.08, 1);
-  const sky = new THREE.Color(0x17243e).lerp(new THREE.Color(0x9bc0c2), daylight);
-  scene.background.copy(sky);
-  scene.fog.color.copy(sky);
-  hemisphereLight.intensity = 0.35 + daylight * 1.65;
-  sunLight.intensity = 0.12 + daylight * 2.08;
-  sunLight.color.copy(new THREE.Color(0xffb875).lerp(new THREE.Color(0xffe0b5), daylight));
-  streetLights.forEach(({ lampMat, glow }) => {
-    const night = 1 - daylight;
-    lampMat.emissiveIntensity = night * 1.8;
-    glow.intensity = night * 2.2;
-  });
-  const greenAxis = Math.floor(dayNightElapsed / 12) % 2 === 0 ? "x" : "z";
-  trafficSignals.forEach(signal => {
-    const green = signal.axis === greenAxis;
-    signal.greenMat.emissive.setHex(green ? 0x22dd55 : 0x000000);
-    signal.redMat.emissive.setHex(green ? 0x000000 : 0xee3322);
-    signal.greenMat.color.setHex(green ? 0x65ff88 : 0x174c2a);
-    signal.redMat.color.setHex(green ? 0x551b18 : 0xff5544);
-  });
-}
-
 function buildCity() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bc0c2);
@@ -227,6 +168,8 @@ function buildCity() {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  car = createCar();
+
   const roadMat = material(0x303b40);
   const lineMat = material(0xe4d6a8);
   const sidewalkMat = material(0xb9b4a1);
@@ -239,19 +182,6 @@ function buildCity() {
     addBox(scene, 3.2, 0.3, 210, side * 10.6, 0.15, 0, sidewalkMat);
     addBox(scene, 210, 0.3, 3.2, 0, 0.15, side * 10.6, sidewalkMat);
   }
-
-  // Passages piétons aux quatre approches du carrefour.
-  const crosswalkMat = material(0xf1eee2);
-  for (const side of [-1, 1]) {
-    for (let i = -5; i <= 5; i++) {
-      addBox(scene, 0.72, 0.035, 3.0, i * 1.45, 0.14, side * 7.65, crosswalkMat);
-      addBox(scene, 3.0, 0.035, 0.72, side * 7.65, 0.15, i * 1.45, crosswalkMat);
-    }
-  }
-  createTrafficSignal(-10.2, -10.2, "x");
-  createTrafficSignal(10.2, 10.2, "x");
-  createTrafficSignal(-10.2, 10.2, "z");
-  createTrafficSignal(10.2, -10.2, "z");
 
   const buildingMats = [0xb9a58c, 0x8f9b9b, 0xc3b9a5, 0x788b91, 0xc8a58d, 0x9caaa0].map(c => material(c));
   const windowMat = new THREE.MeshStandardMaterial({ color: 0x263e49, roughness: 0.38, metalness: 0.25 });
@@ -477,7 +407,6 @@ function animate() {
   animationFrame = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.04);
   updateAmbientLife(delta);
-  updateDayNight(delta);
   updateDayNight(delta);
 
   let x = moveInput.x;
