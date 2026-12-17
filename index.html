@@ -53,9 +53,28 @@
             <button class="hud-button jump-button" id="jump-button" type="button">SAUTER</button>
             <button class="hud-button vehicle-button" id="vehicle-button" type="button">CONDUIRE</button>
             <button class="hud-button" id="building-button" type="button">ENTRER</button>
+            <button class="hud-button garage-button" id="garage-button" type="button">GARAGE</button>
             <button class="hud-button camera-button" id="camera-button" type="button">CAMÉRA ↻</button>
           </div>
         </div>
+        <section class="garage-panel" id="garage-panel" aria-label="Personnalisation du véhicule" hidden>
+          <div class="garage-heading"><strong>GARAGE</strong><button id="garage-close" type="button" aria-label="Fermer">×</button></div>
+          <p>COULEUR</p>
+          <div class="garage-colors">
+            <button type="button" data-color="0x287f78" aria-label="Vert canard" style="--swatch:#287f78"></button>
+            <button type="button" data-color="0xd94f45" aria-label="Rouge" style="--swatch:#d94f45"></button>
+            <button type="button" data-color="0x3478c8" aria-label="Bleu" style="--swatch:#3478c8"></button>
+            <button type="button" data-color="0xf0f0e8" aria-label="Blanc" style="--swatch:#f0f0e8"></button>
+            <button type="button" data-color="0x252a32" aria-label="Noir" style="--swatch:#252a32"></button>
+            <button type="button" data-color="0xe5b83f" aria-label="Jaune" style="--swatch:#e5b83f"></button>
+          </div>
+          <p>MODÈLE</p>
+          <div class="garage-models">
+            <button type="button" data-model="citadine">CITADINE</button>
+            <button type="button" data-model="berline">BERLINE</button>
+            <button type="button" data-model="familiale">FAMILIALE</button>
+          </div>
+        </section>
         <div class="gear-panel" id="gear-panel" hidden>
           <p>ÉQUIPEMENT</p>
           <button type="button" data-gear="LAMPE">🔦 Lampe</button>
