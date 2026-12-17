@@ -29,6 +29,9 @@ let car, carWheels = [], inVehicle = false;
 let garagePanel, garageOpen = false;
 const garageDoor = new THREE.Vector3(24, 0, -9.5);
 let sunLight, hemiLight, dayClock = 0.28;
+let weatherClock = 0;
+let rainLines, rainPositions, cloudGroup;
+const weatherLabel = document.querySelector("#weather-label");
 const streetLamps = [];
 const trafficSignals = [];
 const collectibles = [];
@@ -405,6 +408,75 @@ function updateMinimap() {
   ctx.restore();
 }
 
+function createWeather() {
+  cloudGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xe7eef0, roughness: 1, transparent: true, opacity: 0.78 });
+  for (let i = 0; i < 12; i++) {
+    const cloud = new THREE.Group();
+    const x = (i % 4) * 78 - 117;
+    const z = Math.floor(i / 4) * 92 - 92;
+    for (let puff = 0; puff < 4; puff++) {
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(5 + (puff % 2) * 1.8, 8, 6), cloudMat);
+      sphere.position.set((puff - 1.5) * 4.2, (puff % 2) * 1.2, (puff % 3) * 1.4);
+      cloud.add(sphere);
+    }
+    cloud.position.set(x, 43 + (i % 3) * 3, z);
+    cloudGroup.add(cloud);
+  }
+  scene.add(cloudGroup);
+
+  const count = 360;
+  rainPositions = new Float32Array(count * 2 * 3);
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * 320 - 160;
+    const y = Math.random() * 52;
+    const z = Math.random() * 320 - 160;
+    const offset = i * 6;
+    rainPositions.set([x, y, z, x - 0.45, y - 2.2, z], offset);
+  }
+  const rainGeometry = new THREE.BufferGeometry();
+  rainGeometry.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
+  const rainMaterial = new THREE.LineBasicMaterial({ color: 0xb9d8e8, transparent: true, opacity: 0.62 });
+  rainLines = new THREE.LineSegments(rainGeometry, rainMaterial);
+  rainLines.visible = false;
+  scene.add(rainLines);
+}
+
+function updateWeather(delta) {
+  weatherClock = (weatherClock + delta) % 90;
+  const raining = weatherClock >= 42 && weatherClock < 64;
+  if (rainLines) rainLines.visible = raining;
+  if (cloudGroup) {
+    cloudGroup.children.forEach((cloud, index) => {
+      cloud.position.x += delta * (raining ? 1.8 : 0.65);
+      if (cloud.position.x > 175) cloud.position.x = -175;
+      cloud.position.z = Math.sin(weatherClock * 0.08 + index) * 2 + (Math.floor(index / 4) * 92 - 92);
+    });
+  }
+  if (raining && rainLines) {
+    for (let i = 0; i < rainPositions.length; i += 6) {
+      rainPositions[i + 1] -= 30 * delta;
+      rainPositions[i + 4] -= 30 * delta;
+      rainPositions[i + 2] += 3 * delta;
+      rainPositions[i + 5] += 3 * delta;
+      if (rainPositions[i + 1] < 0) {
+        const x = Math.random() * 320 - 160;
+        const z = Math.random() * 320 - 160;
+        const y = 42 + Math.random() * 12;
+        rainPositions[i] = x; rainPositions[i + 1] = y; rainPositions[i + 2] = z;
+        rainPositions[i + 3] = x - 0.45; rainPositions[i + 4] = y - 2.2; rainPositions[i + 5] = z;
+      }
+    }
+    rainLines.geometry.attributes.position.needsUpdate = true;
+  }
+  if (scene) {
+    const overcast = raining ? 0.22 : 0;
+    scene.background.lerp(new THREE.Color(0x687d8c), overcast * delta);
+    scene.fog.color.copy(scene.background);
+  }
+  if (weatherLabel) weatherLabel.textContent = raining ? "MÉTÉO : PLUIE" : "MÉTÉO : ÉCLAIRCIES";
+}
+
 function buildCity() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bc0c2);
@@ -438,6 +510,7 @@ function buildCity() {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
+  createWeather();
 
   car = createCar();
   createCollectibles();
@@ -732,6 +805,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.04);
   updateAmbientLife(delta);
   updateDayNight(delta);
+  updateWeather(delta);
   updateCollectibles(delta);
   updateMinimap();
   updateMission();
