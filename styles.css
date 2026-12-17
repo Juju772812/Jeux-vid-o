@@ -46,9 +46,12 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
 .hud-stats { display: grid; gap: 7px; margin-top: 5px; color: #f5f7f8; font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-align: center; text-shadow: 0 2px 8px #000; }
 .hud-stats span:first-child { color: #a5f2d9; }
 #collectible-count { color: #ffdf79; }
-.mini-map { position: relative; width: 76px; height: 76px; overflow: hidden; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; background: repeating-linear-gradient(0deg,transparent 0 17px,rgba(255,255,255,.18) 18px 20px),repeating-linear-gradient(90deg,#314a4b 0 18px,#d1c7a6 19px 22px,#314a4b 23px 40px); box-shadow: 0 3px 14px #0008; }
-.map-cross { position: absolute; inset: 26px; color: #f4e9cf; font-size: 1.3rem; text-align: center; }
-.map-player { position: absolute; top: 34px; left: 34px; width: 8px; height: 8px; border: 2px solid white; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px #000; }
+.mini-map { position: relative; width: 112px; flex: 0 0 112px; overflow: hidden; border: 2px solid rgba(255,255,255,.9); border-radius: 12px; background: #29463e; box-shadow: 0 3px 14px #0008; }
+#minimap-canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+.map-legend { position: absolute; right: 3px; bottom: 3px; left: 3px; display: flex; justify-content: center; gap: 5px; padding: 3px 2px; border-radius: 5px; color: white; background: #07130dcc; font-size: .42rem; font-weight: 800; text-shadow: 0 1px 3px #000; }
+.map-legend span:nth-child(1) { color: #75e7c2; }
+.map-legend span:nth-child(2) { color: #f2bd6d; }
+.map-legend span:nth-child(3) { color: #ffdf79; }
 .hud-bottom { position: absolute; right: 18px; bottom: max(18px,env(safe-area-inset-bottom)); left: 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; pointer-events: none; }
 .move-control, .action-controls, .game-hint { pointer-events: auto; }
 .control-caption { display: block; margin: 0 0 7px 8px; color: white; font-size: .58rem; font-weight: 900; letter-spacing: .16em; text-shadow: 0 2px 6px #000; }
@@ -74,9 +77,8 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
   .skyline { width: 125%; right: -25%; }
   .hud-top { left: 12px; right: 12px; }
   .hud-stats { font-size: .5rem; }
-  .mini-map { width: 60px; height: 60px; }
-  .map-cross { inset: 18px; }
-  .map-player { top: 26px; left: 26px; }
+  .mini-map { width: 88px; flex-basis: 88px; }
+  .map-legend { font-size: .34rem; gap: 3px; }
   .hud-bottom { left: 12px; right: 12px; bottom: max(12px,env(safe-area-inset-bottom)); }
   .joystick { width: 112px; height: 112px; }
   .stick-knob { width: 48px; height: 48px; }
