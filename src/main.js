@@ -22,6 +22,7 @@ let renderer, scene, camera, player, playerBody, playerHead, animationFrame;
 let car, carWheels = [], inVehicle = false;
 let sunLight, hemiLight, dayClock = 0.28;
 const streetLamps = [];
+const trafficSignals = [];
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
 const interiorOrigin = new THREE.Vector3(140, 0, 140);
