@@ -37,6 +37,9 @@ let credits = 0;
 let missionActive = false;
 let missionStage = 0;
 let missionComplete = false;
+let activeExtraMission = null;
+const completedExtraMissions = new Set();
+const extraMissionStatus = document.querySelector("#extra-mission-status");
 let collectibleCounter = document.querySelector("#collectible-count");
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
@@ -208,14 +211,38 @@ function startCityMission() {
   if (hint) hint.textContent = "Mission lancée : visite la boutique, puis le garage.";
 }
 
+function startExtraMission(id) {
+  if (!missionComplete) {
+    if (extraMissionStatus) extraMissionStatus.textContent = "Termine d’abord la mission du quartier pour débloquer ces missions.";
+    return;
+  }
+  if (completedExtraMissions.has(id)) {
+    if (extraMissionStatus) extraMissionStatus.textContent = "Cette mission est déjà terminée : récompense obtenue.";
+    return;
+  }
+  activeExtraMission = id;
+  if (extraMissionStatus) extraMissionStatus.textContent = id === "collect" ? "Objectif : récupère 4 jetons au total dans la ville." : "Objectif : rejoins le carrefour central de la ville.";
+  if (hint) hint.textContent = "Nouvelle mission lancée ! Consulte le panneau MISSIONS pour suivre l’objectif.";
+}
+
+function completeExtraMission(id, reward) {
+  activeExtraMission = null;
+  completedExtraMissions.add(id);
+  credits += reward;
+  updateCreditsCounter();
+  const label = id === "collect" ? "Collectionneur" : "Retour au centre";
+  if (extraMissionStatus) extraMissionStatus.textContent = `${label} terminée ! +${reward} crédits. Récompense obtenue.`;
+  if (hint) hint.textContent = `Mission réussie ! +${reward} crédits.`;
+}
+
 function updateMission() {
-  if (!missionActive || !player) return;
+  if (!player) return;
   const actor = inVehicle ? car : player;
-  if (missionStage === 0 && !interiorMode && actor.position.distanceTo(shopDoor) < 5.5) {
+  if (missionActive && missionStage === 0 && !interiorMode && actor.position.distanceTo(shopDoor) < 5.5) {
     missionStage = 1;
     if (missionStatus) missionStatus.textContent = "Objectif 2/2 : rends-toi au garage.";
     if (hint) hint.textContent = "Bien joué ! Prochaine étape : le garage.";
-  } else if (missionStage === 1 && actor.position.distanceTo(garageDoor) < 7) {
+  } else if (missionActive && missionStage === 1 && actor.position.distanceTo(garageDoor) < 7) {
     missionActive = false;
     missionComplete = true;
     credits += 250;
@@ -223,6 +250,8 @@ function updateMission() {
     if (missionStatus) missionStatus.textContent = "Mission réussie ! +250 crédits. Tu peux continuer à explorer.";
     if (hint) hint.textContent = "Mission terminée ! Tu as gagné 250 crédits.";
   }
+  if (activeExtraMission === "collect" && collectedCount >= 4) completeExtraMission("collect", 150);
+  if (activeExtraMission === "explore" && !interiorMode && actor.position.distanceTo(new THREE.Vector3(0, 0, 0)) < 5) completeExtraMission("explore", 200);
 }
 
 function updateMinimap() {
@@ -767,6 +796,8 @@ document.querySelector("#garage-close")?.addEventListener("click", closeGarage);
 buildingButton?.addEventListener("click", toggleShopInterior);
 missionButton?.addEventListener("click", () => { if (missionPanel) missionPanel.hidden = !missionPanel.hidden; });
 missionStartButton?.addEventListener("click", startCityMission);
+document.querySelector("#mission-collect-start")?.addEventListener("click", () => startExtraMission("collect"));
+document.querySelector("#mission-explore-start")?.addEventListener("click", () => startExtraMission("explore"));
 jumpButton?.addEventListener("click", () => {
   if (onGround) { jumpVelocity = 8.5; onGround = false; }
 });
