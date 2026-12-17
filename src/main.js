@@ -10,6 +10,11 @@ const canvas = document.querySelector("#game-canvas");
 const minimapCanvas = document.querySelector("#minimap-canvas");
 const minimapContext = minimapCanvas?.getContext("2d");
 const hint = document.querySelector("#game-hint");
+const missionButton = document.querySelector("#mission-button");
+const missionPanel = document.querySelector("#mission-panel");
+const missionStartButton = document.querySelector("#mission-start");
+const missionStatus = document.querySelector("#mission-status");
+const creditsCounter = document.querySelector("#credits-count");
 const gearButton = document.querySelector("#gear-button");
 const gearPanel = document.querySelector("#gear-panel");
 const gearCurrent = document.querySelector("#gear-current");
@@ -28,6 +33,10 @@ const streetLamps = [];
 const trafficSignals = [];
 const collectibles = [];
 let collectedCount = 0;
+let credits = 0;
+let missionActive = false;
+let missionStage = 0;
+let missionComplete = false;
 let collectibleCounter = document.querySelector("#collectible-count");
 let interiorMode = false;
 const shopDoor = new THREE.Vector3(0, 0, 17.5);
@@ -181,6 +190,38 @@ function updateCollectibles(delta) {
       updateCollectibleCounter();
       if (hint) hint.textContent = `Jeton récupéré ! ${collectedCount} sur 8 trouvés.`;
     }
+  }
+}
+
+function updateCreditsCounter() {
+  if (creditsCounter) creditsCounter.textContent = `CRÉDITS : ${credits}`;
+}
+
+function startCityMission() {
+  if (missionComplete) {
+    if (missionStatus) missionStatus.textContent = "Mission terminée ! Récompense déjà obtenue.";
+    return;
+  }
+  missionActive = true;
+  missionStage = 0;
+  if (missionStatus) missionStatus.textContent = "Objectif 1/2 : rends-toi à la boutique du quartier.";
+  if (hint) hint.textContent = "Mission lancée : visite la boutique, puis le garage.";
+}
+
+function updateMission() {
+  if (!missionActive || !player) return;
+  const actor = inVehicle ? car : player;
+  if (missionStage === 0 && !interiorMode && actor.position.distanceTo(shopDoor) < 5.5) {
+    missionStage = 1;
+    if (missionStatus) missionStatus.textContent = "Objectif 2/2 : rends-toi au garage.";
+    if (hint) hint.textContent = "Bien joué ! Prochaine étape : le garage.";
+  } else if (missionStage === 1 && actor.position.distanceTo(garageDoor) < 7) {
+    missionActive = false;
+    missionComplete = true;
+    credits += 250;
+    updateCreditsCounter();
+    if (missionStatus) missionStatus.textContent = "Mission réussie ! +250 crédits. Tu peux continuer à explorer.";
+    if (hint) hint.textContent = "Mission terminée ! Tu as gagné 250 crédits.";
   }
 }
 
@@ -545,6 +586,7 @@ function animate() {
   updateDayNight(delta);
   updateCollectibles(delta);
   updateMinimap();
+  updateMission();
 
   let x = moveInput.x;
   let z = moveInput.y;
@@ -723,6 +765,8 @@ garagePanel?.querySelectorAll("[data-color]")?.forEach(button => button.addEvent
 garagePanel?.querySelectorAll("[data-model]")?.forEach(button => button.addEventListener("click", () => customizeCarModel(button.dataset.model)));
 document.querySelector("#garage-close")?.addEventListener("click", closeGarage);
 buildingButton?.addEventListener("click", toggleShopInterior);
+missionButton?.addEventListener("click", () => { if (missionPanel) missionPanel.hidden = !missionPanel.hidden; });
+missionStartButton?.addEventListener("click", startCityMission);
 jumpButton?.addEventListener("click", () => {
   if (onGround) { jumpVelocity = 8.5; onGround = false; }
 });
