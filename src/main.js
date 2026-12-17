@@ -7,6 +7,8 @@ const gameScreen = document.querySelector("#game-screen");
 const playButton = document.querySelector("#play-button");
 const exitButton = document.querySelector("#exit-game");
 const canvas = document.querySelector("#game-canvas");
+const minimapCanvas = document.querySelector("#minimap-canvas");
+const minimapContext = minimapCanvas?.getContext("2d");
 const hint = document.querySelector("#game-hint");
 const gearButton = document.querySelector("#gear-button");
 const gearPanel = document.querySelector("#gear-panel");
@@ -180,6 +182,73 @@ function updateCollectibles(delta) {
       if (hint) hint.textContent = `Jeton récupéré ! ${collectedCount} sur 8 trouvés.`;
     }
   }
+}
+
+function updateMinimap() {
+  if (!minimapContext || !minimapCanvas || !player) return;
+  const ctx = minimapContext;
+  const size = minimapCanvas.width;
+  const scale = size / 180;
+  const point = (x, z) => ({ x: (x + 90) * scale, y: (z + 90) * scale });
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.fillStyle = "#29463e";
+  ctx.fillRect(0, 0, size, size);
+
+  // Quartiers et rues principales vus du dessus.
+  ctx.fillStyle = "#b8b39e";
+  ctx.fillRect(0, 81 * scale, size, 18 * scale);
+  ctx.fillRect(81 * scale, 0, 18 * scale, size);
+  ctx.fillStyle = "#e7dfc8";
+  ctx.fillRect(0, 78 * scale, size, 3 * scale);
+  ctx.fillRect(0, 99 * scale, size, 3 * scale);
+  ctx.fillRect(78 * scale, 0, 3 * scale, size);
+  ctx.fillRect(99 * scale, 0, 3 * scale, size);
+  ctx.strokeStyle = "rgba(255,255,255,.35)";
+  ctx.lineWidth = 1.5 * scale;
+  ctx.setLineDash([5 * scale, 5 * scale]);
+  ctx.beginPath();
+  ctx.moveTo(0, 90 * scale); ctx.lineTo(size, 90 * scale);
+  ctx.moveTo(90 * scale, 0); ctx.lineTo(90 * scale, size);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const dot = (x, z, color, radius = 4) => {
+    const p = point(x, z);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * scale, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5 * scale;
+    ctx.strokeStyle = "#f7f5e9";
+    ctx.stroke();
+  };
+
+  // Points d'intérêt : boutique, garage et jetons encore disponibles.
+  dot(0, 25, "#55d8b2", 5);
+  dot(24, 0, "#e5a84b", 5);
+  for (const token of collectibles) {
+    dot(token.position.x, token.position.z, "#ffd45c", 2.8);
+  }
+
+  const marker = interiorMode ? point(0, 25) : point(
+    (inVehicle ? car : player).position.x,
+    (inVehicle ? car : player).position.z
+  );
+  ctx.save();
+  ctx.translate(marker.x, marker.y);
+  ctx.rotate(-(inVehicle ? car.rotation.y : player.rotation.y));
+  ctx.beginPath();
+  ctx.moveTo(0, -7 * scale);
+  ctx.lineTo(5 * scale, 5 * scale);
+  ctx.lineTo(-5 * scale, 5 * scale);
+  ctx.closePath();
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.strokeStyle = "#153d35";
+  ctx.lineWidth = 1.5 * scale;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function buildCity() {
@@ -475,6 +544,7 @@ function animate() {
   updateAmbientLife(delta);
   updateDayNight(delta);
   updateCollectibles(delta);
+  updateMinimap();
 
   let x = moveInput.x;
   let z = moveInput.y;
