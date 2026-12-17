@@ -114,3 +114,9 @@ h1 span { display: block; margin-top: 15px; color: var(--mint); }
 #mission-status { min-height: 42px; margin: 12px 0; padding: 10px; border-radius: 9px; color: #f5e9c9; background: #ffffff10; font-size: .75rem; line-height: 1.45; }
 #mission-start { width: 100%; min-height: 42px; border: 0; border-radius: 9px; color: #07120f; background: var(--mint); font-size: .7rem; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
 .mission-button { border-color: #85e0c9; }
+
+.extra-missions { display: grid; gap: 8px; margin-top: 16px; padding-top: 13px; border-top: 1px solid #ffffff25; }
+.extra-missions strong { color: #ffdf79; font-size: .65rem; letter-spacing: .12em; }
+.extra-missions button { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #85e0c977; border-radius: 8px; color: white; background: #ffffff10; font-size: .65rem; font-weight: 800; text-align: left; cursor: pointer; }
+.extra-missions button:hover { background: #85e0c933; }
+#extra-mission-status { margin: 2px 0 0; color: #c9d8d6; font-size: .7rem; line-height: 1.45; }
