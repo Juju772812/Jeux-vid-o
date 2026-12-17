@@ -334,28 +334,34 @@ function updateMinimap() {
   if (!minimapContext || !minimapCanvas || !player) return;
   const ctx = minimapContext;
   const size = minimapCanvas.width;
-  const scale = size / 180;
-  const point = (x, z) => ({ x: (x + 90) * scale, y: (z + 90) * scale });
+  const scale = size / 360;
+  const point = (x, z) => ({ x: (x + 180) * scale, y: (z + 180) * scale });
 
   ctx.clearRect(0, 0, size, size);
   ctx.fillStyle = "#29463e";
   ctx.fillRect(0, 0, size, size);
+  const parkTop = point(-111, 111);
+  ctx.fillStyle = "#477b54"; ctx.fillRect(parkTop.x, parkTop.y, 112 * scale, 52 * scale);
+  const homesTop = point(108, -55);
+  ctx.fillStyle = "#8d9c83"; ctx.fillRect(homesTop.x, homesTop.y, 65 * scale, 110 * scale);
 
   // Quartiers et rues principales vus du dessus.
   ctx.fillStyle = "#b8b39e";
-  ctx.fillRect(0, 81 * scale, size, 18 * scale);
-  ctx.fillRect(81 * scale, 0, 18 * scale, size);
+  ctx.fillRect(0, 171 * scale, size, 18 * scale);
+  ctx.fillRect(171 * scale, 0, 18 * scale, size);
+  ctx.fillRect(280 * scale, 171 * scale, 75 * scale, 18 * scale);
+  ctx.fillRect(171 * scale, 280 * scale, 18 * scale, 75 * scale);
   ctx.fillStyle = "#e7dfc8";
-  ctx.fillRect(0, 78 * scale, size, 3 * scale);
-  ctx.fillRect(0, 99 * scale, size, 3 * scale);
-  ctx.fillRect(78 * scale, 0, 3 * scale, size);
-  ctx.fillRect(99 * scale, 0, 3 * scale, size);
+  ctx.fillRect(0, 168 * scale, size, 3 * scale);
+  ctx.fillRect(0, 189 * scale, size, 3 * scale);
+  ctx.fillRect(168 * scale, 0, 3 * scale, size);
+  ctx.fillRect(189 * scale, 0, 3 * scale, size);
   ctx.strokeStyle = "rgba(255,255,255,.35)";
   ctx.lineWidth = 1.5 * scale;
   ctx.setLineDash([5 * scale, 5 * scale]);
   ctx.beginPath();
-  ctx.moveTo(0, 90 * scale); ctx.lineTo(size, 90 * scale);
-  ctx.moveTo(90 * scale, 0); ctx.lineTo(90 * scale, size);
+  ctx.moveTo(0, 180 * scale); ctx.lineTo(size, 180 * scale);
+  ctx.moveTo(180 * scale, 0); ctx.lineTo(180 * scale, size);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -373,6 +379,8 @@ function updateMinimap() {
   // Points d'intérêt : boutique, garage et jetons encore disponibles.
   dot(0, 25, "#55d8b2", 5);
   dot(24, 0, "#e5a84b", 5);
+  dot(-55, 137, "#75c879", 6);
+  dot(132, 0, "#b9d1a0", 6);
   for (const token of collectibles) {
     dot(token.position.x, token.position.z, "#ffd45c", 2.8);
   }
@@ -400,9 +408,9 @@ function updateMinimap() {
 function buildCity() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bc0c2);
-  scene.fog = new THREE.Fog(0x9bc0c2, 55, 190);
+  scene.fog = new THREE.Fog(0x9bc0c2, 85, 330);
 
-  camera = new THREE.PerspectiveCamera(62, 1, 0.1, 260);
+  camera = new THREE.PerspectiveCamera(62, 1, 0.1, 440);
   camera.position.set(0, 7, 12);
 
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -420,13 +428,13 @@ function buildCity() {
   sun.position.set(-35, 65, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -65;
-  sun.shadow.camera.right = 65;
-  sun.shadow.camera.top = 65;
-  sun.shadow.camera.bottom = -65;
+  sun.shadow.camera.left = -180;
+  sun.shadow.camera.right = 180;
+  sun.shadow.camera.top = 180;
+  sun.shadow.camera.bottom = -180;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), material(0x829b7b));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), material(0x829b7b));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -446,6 +454,14 @@ function buildCity() {
     addBox(scene, 3.2, 0.3, 210, side * 10.6, 0.15, 0, sidewalkMat);
     addBox(scene, 210, 0.3, 3.2, 0, 0.15, side * 10.6, sidewalkMat);
   }
+
+  // Routes prolongées vers les nouveaux quartiers.
+  addBox(scene, 75, 0.12, 18, 137.5, 0.04, 0, roadMat);
+  addBox(scene, 18, 0.12, 75, 0, 0.04, 137.5, roadMat);
+  addBox(scene, 75, 0.3, 3.2, 137.5, 0.15, 10.6, sidewalkMat);
+  addBox(scene, 75, 0.3, 3.2, 137.5, 0.15, -10.6, sidewalkMat);
+  addBox(scene, 3.2, 0.3, 75, 10.6, 0.15, 137.5, sidewalkMat);
+  addBox(scene, 3.2, 0.3, 75, -10.6, 0.15, 137.5, sidewalkMat);
 
   const buildingMats = [0xb9a58c, 0x8f9b9b, 0xc3b9a5, 0x788b91, 0xc8a58d, 0x9caaa0].map(c => material(c));
   const windowMat = new THREE.MeshStandardMaterial({ color: 0x263e49, roughness: 0.38, metalness: 0.25 });
@@ -474,6 +490,33 @@ function buildCity() {
       }
       building.userData.cityBlock = true;
     }
+  }
+
+  // Quartier résidentiel à l'est : maisons, toits et petits jardins.
+  const homeMats = [0xc7ad8d, 0xb7c4b0, 0xd1c2a8].map(color => material(color));
+  const roofMat = material(0x52676a);
+  for (const [hx, hz, tone] of [[116, -27, 0], [148, -27, 1], [116, 27, 2], [148, 27, 0]]) {
+    addBox(scene, 15, 7, 15, hx, 3.5, hz, homeMats[tone]);
+    addBox(scene, 16, 1.1, 16, hx, 7.55, hz, roofMat);
+    addBox(scene, 2.2, 2.8, 0.12, hx, 1.8, hz + 7.58, windowMat);
+    addBox(scene, 2.2, 2.8, 0.12, hx - 4.2, 1.8, hz + 7.58, windowMat);
+    addBox(scene, 4.2, 0.12, 5, hx - 11, 0.08, hz + 10, material(0x6d9667));
+  }
+
+  // Parc au nord : pelouses, chemins, bancs et arbres.
+  addBox(scene, 112, 0.08, 52, -55, 0.02, 137, material(0x6f9a68));
+  addBox(scene, 100, 0.1, 5, -55, 0.08, 122, material(0xc9bd9e));
+  addBox(scene, 5, 0.1, 42, -55, 0.08, 137, material(0xc9bd9e));
+  const parkTrunk = material(0x70543a);
+  const parkLeaves = [0x47775b, 0x5b845e, 0x718c5c].map(color => material(color));
+  for (const [tx, tz] of [[-100, 119], [-82, 151], [-62, 158], [-35, 151], [-12, 158], [-95, 140], [-72, 119], [-42, 119], [-20, 139]]) {
+    addBox(scene, 0.65, 3.2, 0.65, tx, 1.6, tz, parkTrunk);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1), parkLeaves[Math.abs(Math.round(tx + tz)) % parkLeaves.length]);
+    crown.position.set(tx, 4.3, tz); crown.castShadow = true; scene.add(crown);
+  }
+  for (const bx of [-88, -48, -8]) {
+    addBox(scene, 3.2, 0.35, 0.65, bx, 0.65, 130, material(0x765c43));
+    addBox(scene, 3.2, 0.35, 0.35, bx, 1.05, 130.15, material(0x765c43));
   }
 
   // A small original neighbourhood shop with a clearly visible entrance.
@@ -730,8 +773,8 @@ function animate() {
 
   // Keep the explorer inside the playable neighbourhood.
   if (!interiorMode) {
-    player.position.x = THREE.MathUtils.clamp(player.position.x, -88, 88);
-    player.position.z = THREE.MathUtils.clamp(player.position.z, -88, 88);
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -165, 165);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, -165, 165);
   }
 
   if (interiorMode) {
